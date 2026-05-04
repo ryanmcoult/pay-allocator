@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Pay Allocator"/>
+<meta name="theme-color" content="#f5f4f0" id="theme-meta"/>
+<title>Pay Allocator</title>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--surface3:#e8e7e1;
+  --border:rgba(0,0,0,0.07);--border-strong:rgba(0,0,0,0.14);
+  --text:#1a1916;--text-muted:#7a7870;--text-hint:#b0ae a6;--text-hint:#aaa89f;
+  --teal-bg:#e2f5ee;--teal-border:#5dcaa5;--teal-text:#085041;--teal-sub:#0f6e56;
+  --amber-bg:#faeeda;--amber-border:#ef9f27;--amber-text:#633806;--amber-sub:#854f0b;
+  --green:#3b6d11;--green-bg:#eaf3de;--green-border:#7ab842;
+  --red:#a32d2d;--red-bg:#fcebeb;
+  --blue:#185FA5;
+  --nav-h:60px;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --r-sm:8px;--r-md:12px;--r-lg:16px;
+}
+[data-theme="dark"]{
+  --bg:#141412;--surface:#1e1d1a;--surface2:#262520;--surface3:#2e2d29;
+  --border:rgba(255,255,255,0.06);--border-strong:rgba(255,255,255,0.12);
+  --text:#edebd7;--text-muted:#8a8878;--text-hint:#5a5850;
+  --teal-bg:#0a2e22;--teal-border:#1d9e75;--teal-text:#9fe1cb;--teal-sub:#5dcaa5;
+  --amber-bg:#2a1e08;--amber-border:#ba7517;--amber-text:#fac775;--amber-sub:#ef9f27;
+  --green:#97c459;--green-bg:#1a2e0a;--green-border:#5a9e28;
+  --red:#f09595;--red-bg:#2e0f0f;
+  --blue:#5fa0e0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;transition:background .2s,color .2s;}
+
+/* ── NAV ── */
+.nav{position:fixed;bottom:0;left:0;right:0;height:calc(var(--nav-h) + var(--safe-bottom));background:var(--surface);border-top:0.5px solid var(--border-strong);display:flex;align-items:flex-start;padding-top:4px;z-index:100;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;background:none;border:none;cursor:pointer;color:var(--text-hint);font-family:'DM Sans',sans-serif;transition:color .15s;}
+.nav-btn.active{color:var(--text);}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.nav-btn span{font-size:10px;font-weight:500;letter-spacing:.01em;}
+
+/* ── PAGES ── */
+.page{display:none;min-height:100vh;padding:24px 18px calc(var(--nav-h) + var(--safe-bottom) + 24px);max-width:600px;margin:0 auto;}
+.page.active{display:block;}
+
+/* ── TYPOGRAPHY ── */
+.section-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-hint);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;}
+h2.page-title{font-size:20px;font-weight:500;letter-spacing:-.3px;margin-bottom:4px;}
+.page-sub{font-size:13px;color:var(--text-muted);margin-bottom:28px;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:12px;}
+.card-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:0.5px solid var(--border);}
+.card-row:first-child{border-top:none;}
+.cr-label{font-size:13px;color:var(--text-muted);}
+.cr-val{font-size:13px;font-weight:500;font-family:'DM Mono',monospace;}
+
+/* ── METRICS ── */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.metric{background:var(--surface2);border-radius:var(--r-sm);padding:12px 13px;}
+.metric .ml{font-size:10px;color:var(--text-hint);margin-bottom:5px;font-family:'DM Mono',monospace;}
+.metric .mv{font-size:17px;font-weight:500;font-family:'DM Mono',monospace;}
+.ok{color:var(--green);}
+.warn{color:var(--red);}
+
+/* ── INPUT ROW ── */
+.job-row{display:flex;gap:8px;margin-bottom:20px;}
+.job-row input{flex:1;font-size:26px;font-weight:300;font-family:'DM Mono',monospace;padding:12px 16px;border-radius:var(--r-md);border:0.5px solid var(--border-strong);background:var(--surface);color:var(--text);outline:none;min-width:0;}
+.job-row input:focus{border-color:#1d9e75;}
+.job-row input::placeholder{color:var(--text-hint);}
+.log-btn{padding:12px 18px;font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;border-radius:var(--r-md);border:0.5px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap;transition:background .15s;}
+.log-btn:active{background:var(--surface2);}
+
+/* ── TAX CARDS ── */
+.tax-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;}
+.tax-card{border-radius:var(--r-md);padding:14px 16px;border:0.5px solid;}
+.tax-card.hst{background:var(--teal-bg);border-color:var(--teal-border);}
+.tax-card.inc{background:var(--amber-bg);border-color:var(--amber-border);}
+.tc-label{font-size:10px;font-weight:500;font-family:'DM Mono',monospace;letter-spacing:.04em;margin-bottom:6px;}
+.tax-card.hst .tc-label{color:var(--teal-text);}
+.tax-card.inc .tc-label{color:var(--amber-text);}
+.tc-pct-row{display:flex;align-items:center;gap:5px;margin-bottom:8px;}
+.tc-pct-row input{width:50px;font-size:13px;font-family:'DM Mono',monospace;padding:3px 6px;border-radius:var(--r-sm);border:0.5px solid var(--border-strong);background:var(--surface);color:var(--text);outline:none;text-align:right;}
+.tc-pct-row span{font-size:11px;color:var(--text-muted);}
+.tc-amt{font-size:20px;font-weight:400;font-family:'DM Mono',monospace;}
+.tax-card.hst .tc-amt{color:var(--teal-text);}
+.tax-card.inc .tc-amt{color:var(--amber-text);}
+.tc-sub{font-size:10px;margin-top:3px;}
+.tax-card.hst .tc-sub{color:var(--teal-sub);}
+.tax-card.inc .tc-sub{color:var(--amber-sub);}
+
+/* ── BUCKETS ── */
+.buckets{display:flex;flex-direction:column;gap:7px;margin-bottom:8px;}
+.bucket{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-md);padding:12px 14px;transition:border-color .15s,opacity .15s;}
+.bucket.dragging{opacity:.3;}
+.bucket.drag-over{border-color:#1d9e75;border-style:dashed;}
+.bucket-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.drag-handle{display:flex;flex-direction:column;gap:3px;cursor:grab;padding:3px;opacity:.3;flex-shrink:0;}
+.drag-handle span{display:block;width:13px;height:1.5px;background:var(--text);border-radius:1px;}
+.bucket-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.bucket-name-inp{background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text);flex:1;font-family:'DM Sans',sans-serif;min-width:0;}
+.bucket-name-inp::placeholder{color:var(--text-hint);}
+.bucket-dollar{font-size:11px;color:var(--text-hint);font-family:'DM Mono',monospace;}
+.bucket-amt-inp{width:80px;font-size:13px;font-family:'DM Mono',monospace;padding:4px 7px;border-radius:var(--r-sm);border:0.5px solid var(--border-strong);background:var(--surface2);color:var(--text);outline:none;text-align:right;}
+.bucket-status{font-size:10px;min-width:60px;text-align:right;font-family:'DM Mono',monospace;font-weight:500;}
+.bucket-status.full{color:var(--green);}
+.bucket-status.part{color:#ba7517;}
+.bucket-status.empty{color:var(--text-hint);}
+.rm-btn{background:transparent;border:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:0;line-height:1;flex-shrink:0;}
+.bar-track{height:3px;background:var(--border);border-radius:2px;}
+.bar-fill{height:100%;border-radius:2px;transition:width .25s;}
+.add-btn{background:transparent;border:0.5px dashed var(--border-strong);border-radius:var(--r-sm);padding:10px;font-size:12px;color:var(--text-hint);cursor:pointer;width:100%;text-align:center;margin-bottom:20px;font-family:'DM Sans',sans-serif;}
+
+/* ── SUMMARY ── */
+.summary-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:20px;}
+.leftover-big{font-size:30px;font-weight:300;font-family:'DM Mono',monospace;margin-top:4px;}
+
+/* ── ALL-CLEAR ── */
+.allclear-banner{display:flex;align-items:center;gap:10px;background:var(--green-bg);border:0.5px solid var(--green-border);border-radius:var(--r-md);padding:12px 14px;margin-bottom:14px;}
+.allclear-icon{width:18px;height:18px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.allclear-icon svg{width:10px;height:10px;stroke:#fff;stroke-width:2.5;fill:none;}
+.allclear-text{font-size:13px;font-weight:500;color:var(--green);}
+.allclear-sub{font-size:11px;color:var(--green);opacity:.8;margin-top:1px;}
+
+/* ── MONTHLY BUCKETS ── */
+.mbuckets{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.mbucket{display:flex;flex-direction:column;gap:5px;}
+.mbucket-top{display:flex;align-items:center;gap:7px;}
+.mbucket-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.mbucket-name{font-size:13px;font-weight:500;flex:1;}
+.mbucket-badge{font-size:10px;font-family:'DM Mono',monospace;font-weight:500;padding:2px 6px;border-radius:var(--r-sm);}
+.mbucket-badge.full{background:var(--green-bg);color:var(--green);}
+.mbucket-badge.part{background:var(--amber-bg);color:var(--amber-sub);}
+.mbucket-badge.empty{background:var(--surface2);color:var(--text-hint);}
+.mbar-track{height:4px;background:var(--border);border-radius:2px;}
+.mbar-fill{height:100%;border-radius:2px;transition:width .3s;}
+.disc-block{border-top:0.5px solid var(--border);padding-top:14px;margin-top:4px;}
+.disc-label{font-size:10px;color:var(--text-hint);font-family:'DM Mono',monospace;margin-bottom:3px;}
+.disc-amount{font-size:30px;font-weight:300;font-family:'DM Mono',monospace;}
+.disc-sub{font-size:11px;color:var(--text-hint);font-family:'DM Mono',monospace;margin-top:3px;}
+
+/* ── PAYMENT HISTORY ── */
+.pay-list{border-top:0.5px solid var(--border);padding-top:10px;margin-top:4px;}
+.pay-list-label{font-size:10px;color:var(--text-hint);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+.pe{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:0.5px solid var(--border);}
+.pe:first-of-type{border-top:none;}
+.pe-date{font-size:11px;color:var(--text-hint);font-family:'DM Mono',monospace;min-width:55px;}
+.pe-amt{font-size:13px;font-weight:500;font-family:'DM Mono',monospace;min-width:72px;}
+.pe-detail{font-size:11px;color:var(--text-hint);font-family:'DM Mono',monospace;flex:1;}
+.pe-del{background:transparent;border:none;cursor:pointer;color:var(--text-hint);font-size:16px;padding:0;line-height:1;flex-shrink:0;}
+
+/* ── MONTH HEADER ── */
+.month-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.month-hdr-left{display:flex;align-items:center;gap:8px;}
+.month-badge{font-size:10px;font-family:'DM Mono',monospace;background:var(--surface2);border:0.5px solid var(--border-strong);border-radius:var(--r-sm);padding:3px 7px;color:var(--text-muted);}
+.ghost-btn{font-size:11px;font-family:'DM Mono',monospace;background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--r-sm);padding:5px 10px;color:var(--text-muted);cursor:pointer;transition:background .15s;}
+.ghost-btn:active{background:var(--surface2);}
+.danger-btn{font-size:11px;font-family:'DM Mono',monospace;background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--r-sm);padding:5px 10px;color:var(--text-muted);cursor:pointer;}
+.danger-btn:active{background:var(--red);border-color:var(--red);color:#fff;}
+
+/* ── HISTORY TAB ── */
+.year-total-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:16px;}
+.year-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.year-stat{background:var(--surface2);border-radius:var(--r-sm);padding:10px 12px;}
+.year-stat .yl{font-size:10px;color:var(--text-hint);font-family:'DM Mono',monospace;margin-bottom:3px;}
+.year-stat .yv{font-size:15px;font-weight:500;font-family:'DM Mono',monospace;}
+.archived-month{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);margin-bottom:10px;overflow:hidden;}
+.am-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;user-select:none;}
+.am-title{font-size:14px;font-weight:500;}
+.am-summary{font-size:12px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+.am-chevron{width:16px;height:16px;stroke:var(--text-hint);stroke-width:2;fill:none;transition:transform .2s;flex-shrink:0;}
+.am-chevron.open{transform:rotate(180deg);}
+.am-body{display:none;border-top:0.5px solid var(--border);padding:14px 16px;}
+.am-body.open{display:block;}
+.am-bucket-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:0.5px solid var(--border);font-size:13px;}
+.am-bucket-row:first-child{border-top:none;}
+.am-bucket-name{color:var(--text-muted);display:flex;align-items:center;gap:6px;}
+.am-bucket-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.am-del-btn{font-size:11px;font-family:'DM Mono',monospace;background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--r-sm);padding:3px 8px;color:var(--text-hint);cursor:pointer;}
+.am-del-btn:active{background:var(--red-bg);color:var(--red);border-color:var(--red);}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-hint);font-size:13px;}
+.empty-state svg{width:32px;height:32px;stroke:var(--text-hint);stroke-width:1.4;fill:none;margin-bottom:10px;opacity:.5;}
+
+/* ── SETTINGS TAB ── */
+.settings-group{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);margin-bottom:16px;overflow:hidden;}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-top:0.5px solid var(--border);}
+.settings-row:first-child{border-top:none;}
+.sr-info{flex:1;}
+.sr-title{font-size:14px;font-weight:500;}
+.sr-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--surface3);border:0.5px solid var(--border-strong);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:var(--green);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.toggle.on::after{transform:translateX(18px);}
+.settings-inp{width:70px;font-size:13px;font-family:'DM Mono',monospace;padding:5px 8px;border-radius:var(--r-sm);border:0.5px solid var(--border-strong);background:var(--surface2);color:var(--text);outline:none;text-align:right;}
+
+.hint{font-size:12px;color:var(--text-hint);line-height:1.5;margin-bottom:16px;}
+
+/* ── MISC ── */
+.empty-hint{font-size:13px;color:var(--text-hint);}
+.divider{height:0.5px;background:var(--border);margin:14px 0;}
+.save-toast{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);left:50%;transform:translateX(-50%) translateY(8px);background:var(--text);color:var(--bg);font-size:12px;font-family:'DM Mono',monospace;padding:7px 14px;border-radius:20px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:200;white-space:nowrap;}
+.save-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div id="toast" class="save-toast">Saved</div>
+
+<!-- ═══════════════ PAGE: TODAY ═══════════════ -->
+<div class="page active" id="page-today">
+  <h2 class="page-title">Log payment</h2>
+  <p class="page-sub">Enter a job payment to allocate</p>
+
+  <div class="job-row">
+    <input type="number" id="job-amt" placeholder="0.00" min="0" step="0.01" inputmode="decimal"/>
+    <button class="log-btn" onclick="logJob()">Log</button>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="ml">HST aside</div><div class="mv" id="m-hst">—</div></div>
+    <div class="metric"><div class="ml">Tax reserve</div><div class="mv" id="m-tax">—</div></div>
+    <div class="metric"><div class="ml">Spendable</div><div class="mv" id="m-spend">—</div></div>
+  </div>
+
+  <div class="tax-grid">
+    <div class="tax-card hst">
+      <div class="tc-label">HST account</div>
+      <div class="tc-pct-row">
+        <input type="number" id="hst-pct" value="13" min="0" max="100" step="0.1" inputmode="decimal" oninput="calc()"/>
+        <span>%</span>
+      </div>
+      <div class="tc-amt" id="hst-amt">$0.00</div>
+      <div class="tc-sub">Set aside</div>
+    </div>
+    <div class="tax-card inc">
+      <div class="tc-label">Income tax</div>
+      <div class="tc-pct-row">
+        <input type="number" id="tax-pct" value="35" min="0" max="100" step="0.1" inputmode="decimal" oninput="calc()"/>
+        <span>%</span>
+      </div>
+      <div class="tc-amt" id="tax-amt">$0.00</div>
+      <div class="tc-sub">Set aside</div>
+    </div>
+  </div>
+
+  <div class="section-label">This payment breakdown</div>
+  <div class="summary-card" id="summary">
+    <div class="empty-hint">Enter a payment amount above</div>
+  </div>
+</div>
+
+<!-- ═══════════════ PAGE: MONTH ═══════════════ -->
+<div class="page" id="page-month">
+  <div class="month-hdr">
+    <div class="month-hdr-left">
+      <h2 class="page-title" style="margin-bottom:0;">This month</h2>
+      <span class="month-badge" id="cur-month-badge"></span>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="ghost-btn" onclick="archiveMonth()">New month</button>
+      <button class="danger-btn" onclick="confirmResetMonth()">Reset</button>
+    </div>
+  </div>
+  <p class="page-sub" style="margin-top:4px;">Cumulative progress across all payments</p>
+  <div id="monthly-card"><div class="empty-hint">No payments logged yet this month.</div></div>
+</div>
+
+<!-- ═══════════════ PAGE: BUCKETS ═══════════════ -->
+<div class="page" id="page-buckets">
+  <h2 class="page-title">Buckets</h2>
+  <p class="page-sub">Set your monthly fixed expenses</p>
+  <div class="buckets" id="buckets"></div>
+  <button class="add-btn" onclick="addBucket()">+ add bucket</button>
+</div>
+
+<!-- ═══════════════ PAGE: HISTORY ═══════════════ -->
+<div class="page" id="page-history">
+  <h2 class="page-title">Year overview</h2>
+  <p class="page-sub">All archived months</p>
+  <div id="history-content"></div>
+</div>
+
+<!-- ═══════════════ PAGE: SETTINGS ═══════════════ -->
+<div class="page" id="page-settings">
+  <h2 class="page-title">Settings</h2>
+  <p class="page-sub">App preferences</p>
+
+  <div class="settings-group">
+    <div class="settings-row">
+      <div class="sr-info">
+        <div class="sr-title">Dark mode</div>
+        <div class="sr-sub">Switch to dark theme</div>
+      </div>
+      <div class="toggle" id="dark-toggle" onclick="toggleTheme()"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Tax rates</div>
+  <div class="hint">These sync with the rates on the Log page.</div>
+  <div class="settings-group">
+    <div class="settings-row">
+      <div class="sr-info"><div class="sr-title">HST rate</div><div class="sr-sub">Ontario 13%</div></div>
+      <input class="settings-inp" type="number" id="s-hst" value="13" min="0" max="100" step="0.1" inputmode="decimal" oninput="syncTaxFromSettings('hst')"/>
+    </div>
+    <div class="settings-row">
+      <div class="sr-info"><div class="sr-title">Income tax reserve</div><div class="sr-sub">% to set aside</div></div>
+      <input class="settings-inp" type="number" id="s-tax" value="35" min="0" max="100" step="0.1" inputmode="decimal" oninput="syncTaxFromSettings('tax')"/>
+    </div>
+  </div>
+
+  <div class="section-label">Install as app</div>
+  <div class="hint">On Android Chrome: tap the ⋮ menu → "Add to Home screen". The app will open full screen and work offline.</div>
+
+  <div class="section-label" style="margin-top:20px;">Data</div>
+  <div class="settings-group">
+    <div class="settings-row">
+      <div class="sr-info"><div class="sr-title">Export data</div><div class="sr-sub">Download all your data as JSON</div></div>
+      <button class="ghost-btn" onclick="exportData()">Export</button>
+    </div>
+    <div class="settings-row">
+      <div class="sr-info"><div class="sr-title" style="color:var(--red);">Clear all data</div><div class="sr-sub">Wipe everything — cannot be undone</div></div>
+      <button class="danger-btn" onclick="clearAllData()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ BOTTOM NAV ═══════════════ -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('today',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    <span>Log</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('month',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Month</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('buckets',this)">
+    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    <span>Buckets</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('history',this)">
+    <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    <span>History</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('settings',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<script>
+// ── COLORS ──
+const COLORS=['#185FA5','#1D9E75','#BA7517','#993556','#534AB7','#3B6D11','#993C1D','#888780','#0e7490','#7c3aed'];
+
+// ── STATE ──
+let buckets, monthlyPayments, archivedMonths, nextId, currentAmt=0, dragSrcIdx=null;
+
+// ── PERSISTENCE ──
+function save(){
+  try{
+    localStorage.setItem('pa_buckets',JSON.stringify(buckets));
+    localStorage.setItem('pa_monthly',JSON.stringify(monthlyPayments));
+    localStorage.setItem('pa_archive',JSON.stringify(archivedMonths));
+    localStorage.setItem('pa_nextid',String(nextId));
+    localStorage.setItem('pa_hst',document.getElementById('hst-pct').value);
+    localStorage.setItem('pa_tax',document.getElementById('tax-pct').value);
+    localStorage.setItem('pa_theme',document.documentElement.getAttribute('data-theme'));
+    showToast('Saved');
+  }catch(e){}
+}
+
+function load(){
+  try{
+    buckets=JSON.parse(localStorage.getItem('pa_buckets')||'null');
+    monthlyPayments=JSON.parse(localStorage.getItem('pa_monthly')||'null');
+    archivedMonths=JSON.parse(localStorage.getItem('pa_archive')||'null');
+    nextId=parseInt(localStorage.getItem('pa_nextid')||'6');
+    const hst=localStorage.getItem('pa_hst');
+    const tax=localStorage.getItem('pa_tax');
+    const theme=localStorage.getItem('pa_theme');
+    if(hst){document.getElementById('hst-pct').value=hst;document.getElementById('s-hst').value=hst;}
+    if(tax){document.getElementById('tax-pct').value=tax;document.getElementById('s-tax').value=tax;}
+    if(theme){
+      document.documentElement.setAttribute('data-theme',theme);
+      if(theme==='dark'){document.getElementById('dark-toggle').classList.add('on');updateThemeMeta(true);}
+    }
+  }catch(e){}
+  if(!buckets||!Array.isArray(buckets)) buckets=[
+    {id:1,name:'Mortgage',target:2200,color:COLORS[0]},
+    {id:2,name:'Utilities & bills',target:400,color:COLORS[1]},
+    {id:3,name:'Groceries',target:600,color:COLORS[2]},
+    {id:4,name:'RRSP',target:500,color:COLORS[3]},
+    {id:5,name:'TFSA',target:300,color:COLORS[4]},
+  ];
+  if(!monthlyPayments||!Array.isArray(monthlyPayments)) monthlyPayments=[];
+  if(!archivedMonths||!Array.isArray(archivedMonths)) archivedMonths=[];
+  if(!nextId||isNaN(nextId)) nextId=6;
+}
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+// ── NAV ──
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='month') renderMonthly();
+  if(name==='history') renderHistory();
+  if(name==='buckets') renderBuckets(0);
+}
+
+// ── THEME ──
+function updateThemeMeta(dark){
+  document.getElementById('theme-meta').content=dark?'#141412':'#f5f4f0';
+}
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',isDark?'light':'dark');
+  document.getElementById('dark-toggle').classList.toggle('on',!isDark);
+  updateThemeMeta(!isDark);
+  save();
+}
+
+// ── FMT ──
+const fmt=n=>'$'+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const monthLabel=d=>new Date(d).toLocaleDateString('en-CA',{month:'long',year:'numeric'});
+const curMonthKey=()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;};
+
+// ── SETTINGS SYNC ──
+function syncTaxFromSettings(which){
+  if(which==='hst'){
+    document.getElementById('hst-pct').value=document.getElementById('s-hst').value;
+  } else {
+    document.getElementById('tax-pct').value=document.getElementById('s-tax').value;
+  }
+  calc();save();
+}
+// sync settings inputs when log-page tax inputs change
+function syncSettingsFromLog(){
+  document.getElementById('s-hst').value=document.getElementById('hst-pct').value;
+  document.getElementById('s-tax').value=document.getElementById('tax-pct').value;
+}
+
+// ── CALC (live preview) ──
+function calc(){
+  const raw=parseFloat(document.getElementById('job-amt').value)||0;
+  currentAmt=raw;
+  const hstPct=(parseFloat(document.getElementById('hst-pct').value)||0)/100;
+  const taxPct=(parseFloat(document.getElementById('tax-pct').value)||0)/100;
+  const hst=raw*hstPct,tax=raw*taxPct,afterTax=raw-hst-tax;
+  const totalB=buckets.reduce((s,b)=>s+(parseFloat(b.target)||0),0);
+  const leftover=afterTax-totalB;
+
+  document.getElementById('m-hst').textContent=raw?fmt(hst):'—';
+  document.getElementById('m-tax').textContent=raw?fmt(tax):'—';
+  const ms=document.getElementById('m-spend');
+  ms.textContent=raw?fmt(afterTax):'—';
+  ms.className='mv'+(raw?(afterTax<0?' warn':' ok'):'');
+  document.getElementById('hst-amt').textContent=raw?fmt(hst):'$0.00';
+  document.getElementById('tax-amt').textContent=raw?fmt(tax):'$0.00';
+  renderSummary(raw,hst,tax,afterTax,totalB,leftover);
+  syncSettingsFromLog();
+}
+
+function renderSummary(raw,hst,tax,afterTax,totalB,leftover){
+  const el=document.getElementById('summary');
+  if(!raw){el.innerHTML='<div class="empty-hint">Enter a payment amount above</div>';return;}
+  const hp=document.getElementById('hst-pct').value;
+  const tp=document.getElementById('tax-pct').value;
+  el.innerHTML=`
+    <div class="card-row"><span class="cr-label">Payment</span><span class="cr-val">${fmt(raw)}</span></div>
+    <div class="card-row"><span class="cr-label">HST (${hp}%)</span><span class="cr-val" style="color:var(--teal-sub);">− ${fmt(hst)}</span></div>
+    <div class="card-row"><span class="cr-label">Income tax (${tp}%)</span><span class="cr-val" style="color:var(--amber-sub);">− ${fmt(tax)}</span></div>
+    <div class="card-row"><span class="cr-label">Spendable</span><span class="cr-val">${fmt(afterTax)}</span></div>
+    <div class="card-row"><span class="cr-label">Buckets total</span><span class="cr-val">− ${fmt(totalB)}</span></div>
+    <div class="card-row" style="padding-top:12px;align-items:flex-start;">
+      <div>
+        <div style="font-size:10px;color:var(--text-hint);font-family:'DM Mono',monospace;margin-bottom:3px;">Discretionary</div>
+        <div class="leftover-big ${leftover>=0?'ok':'warn'}">${leftover>=0?'':'-'}${fmt(Math.abs(leftover))}</div>
+      </div>
+      ${leftover<0?`<span style="font-size:10px;color:var(--red);font-family:'DM Mono',monospace;margin-top:6px;text-align:right;">buckets exceed income</span>`:''}
+    </div>`;
+}
+
+// ── LOG JOB ──
+function logJob(){
+  const raw=parseFloat(document.getElementById('job-amt').value)||0;
+  if(!raw)return;
+  const hstPct=(parseFloat(document.getElementById('hst-pct').value)||0)/100;
+  const taxPct=(parseFloat(document.getElementById('tax-pct').value)||0)/100;
+  const hst=raw*hstPct,tax=raw*taxPct,afterTax=raw-hst-tax;
+  monthlyPayments.unshift({
+    id:Date.now(),amt:raw,hst,tax,afterTax,
+    date:new Date().toLocaleDateString('en-CA',{month:'short',day:'numeric'}),
+    monthKey:curMonthKey()
+  });
+  document.getElementById('job-amt').value='';
+  currentAmt=0;
+  calc();
+  save();
+  showToast('Payment logged');
+}
+
+// ── BUCKETS PAGE ──
+function renderBuckets(afterTax){
+  const el=document.getElementById('buckets');
+  el.innerHTML='';
+  let running=afterTax;
+  buckets.forEach((b,i)=>{
+    const target=parseFloat(b.target)||0;
+    const canFill=Math.min(target,Math.max(0,running));
+    const pct=target>0?Math.min(100,(canFill/target)*100):0;
+    running-=canFill;
+    const div=document.createElement('div');
+    div.className='bucket';div.draggable=true;div.dataset.idx=i;
+    let st='',sc='empty';
+    if(currentAmt>0){
+      if(canFill>=target&&target>0){st='funded';sc='full';}
+      else if(canFill>0){st=fmt(canFill);sc='part';}
+      else{st='not funded';sc='empty';}
+    }
+    div.innerHTML=`<div class="bucket-top">
+      <span class="drag-handle"><span></span><span></span><span></span></span>
+      <span class="bucket-dot" style="background:${b.color}"></span>
+      <input class="bucket-name-inp" type="text" value="${b.name}" placeholder="Bucket name" onchange="updateName(${b.id},this.value)"/>
+      <span class="bucket-dollar">$</span>
+      <input class="bucket-amt-inp" type="number" value="${b.target}" min="0" step="1" inputmode="decimal" onchange="updateTarget(${b.id},this.value)"/>
+      <span class="bucket-status ${sc}">${st}</span>
+      <button class="rm-btn" onclick="removeBucket(${b.id})">×</button>
+    </div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${b.color}"></div></div>`;
+    div.addEventListener('dragstart',e=>{dragSrcIdx=i;setTimeout(()=>div.classList.add('dragging'),0);e.dataTransfer.effectAllowed='move';});
+    div.addEventListener('dragend',()=>{div.classList.remove('dragging');document.querySelectorAll('.bucket').forEach(d=>d.classList.remove('drag-over'));});
+    div.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.bucket').forEach(d=>d.classList.remove('drag-over'));if(dragSrcIdx!==null&&parseInt(div.dataset.idx)!==dragSrcIdx)div.classList.add('drag-over');});
+    div.addEventListener('dragleave',()=>div.classList.remove('drag-over'));
+    div.addEventListener('drop',e=>{e.preventDefault();const ti=parseInt(div.dataset.idx);if(dragSrcIdx===null||dragSrcIdx===ti)return;const m=buckets.splice(dragSrcIdx,1)[0];buckets.splice(ti,0,m);dragSrcIdx=null;renderBuckets(0);save();});
+    el.appendChild(div);
+  });
+}
+function updateName(id,v){const b=buckets.find(b=>b.id===id);if(b)b.name=v;save();}
+function updateTarget(id,v){const b=buckets.find(b=>b.id===id);if(b)b.target=parseFloat(v)||0;renderBuckets(0);save();}
+function removeBucket(id){if(!confirm('Remove this bucket?'))return;buckets=buckets.filter(b=>b.id!==id);renderBuckets(0);save();}
+function addBucket(){buckets.push({id:nextId++,name:'',target:0,color:COLORS[buckets.length%COLORS.length]});renderBuckets(0);save();}
+
+// ── MONTHLY PAGE ──
+function renderMonthly(){
+  document.getElementById('cur-month-badge').textContent=monthLabel(new Date());
+  const el=document.getElementById('monthly-card');
+  if(!monthlyPayments.length){el.innerHTML='<div class="empty-hint">No payments logged yet this month.</div>';return;}
+
+  const totAmt=monthlyPayments.reduce((s,p)=>s+p.amt,0);
+  const totHst=monthlyPayments.reduce((s,p)=>s+p.hst,0);
+  const totTax=monthlyPayments.reduce((s,p)=>s+p.tax,0);
+  const totAfter=monthlyPayments.reduce((s,p)=>s+p.afterTax,0);
+  const totalBTarget=buckets.reduce((s,b)=>s+(parseFloat(b.target)||0),0);
+
+  let pool=totAfter;
+  const bProgress=buckets.map(b=>{
+    const target=parseFloat(b.target)||0;
+    const filled=Math.min(target,Math.max(0,pool));
+    pool-=filled;
+    const pct=target>0?Math.min(100,(filled/target)*100):100;
+    return {name:b.name,color:b.color,target,filled,pct,done:filled>=target&&target>0};
+  });
+  const allFunded=bProgress.filter(b=>b.target>0).every(b=>b.done);
+  const disc=totAfter-totalBTarget;
+  const fundedCount=bProgress.filter(b=>b.done&&b.target>0).length;
+  const totalCount=bProgress.filter(b=>b.target>0).length;
+
+  let html='';
+  if(allFunded&&totalCount>0){
+    html+=`<div class="allclear-banner">
+      <div class="allclear-icon"><svg viewBox="0 0 12 12"><polyline points="1.5,6 4.5,9 10.5,3"/></svg></div>
+      <div><div class="allclear-text">All ${totalCount} buckets funded!</div>
+      <div class="allclear-sub">Every expense is covered — rest is yours</div></div>
+    </div>`;
+  }
+
+  // income summary
+  html+=`<div class="card" style="margin-bottom:12px;">
+    <div class="card-row"><span class="cr-label">Total received</span><span class="cr-val">${fmt(totAmt)}</span></div>
+    <div class="card-row"><span class="cr-label">HST set aside</span><span class="cr-val" style="color:var(--teal-sub);">${fmt(totHst)}</span></div>
+    <div class="card-row"><span class="cr-label">Tax reserved</span><span class="cr-val" style="color:var(--amber-sub);">${fmt(totTax)}</span></div>
+    <div class="card-row"><span class="cr-label">Spendable total</span><span class="cr-val">${fmt(totAfter)}</span></div>
+    <div class="card-row"><span class="cr-label">Payments logged</span><span class="cr-val">${monthlyPayments.length}</span></div>
+  </div>`;
+
+  // bucket progress
+  if(totalCount>0){
+    html+=`<div class="section-label">Bucket progress — ${fundedCount}/${totalCount} funded</div>`;
+    html+=`<div class="card" style="margin-bottom:12px;"><div class="mbuckets" style="margin-bottom:0;">`;
+    bProgress.forEach(b=>{
+      if(!b.target)return;
+      const bc=b.done?'full':b.filled>0?'part':'empty';
+      const bt=b.done?'✓ funded':b.filled>0?fmt(b.filled)+' / '+fmt(b.target):'$0 / '+fmt(b.target);
+      html+=`<div class="mbucket">
+        <div class="mbucket-top">
+          <span class="mbucket-dot" style="background:${b.color}"></span>
+          <span class="mbucket-name">${b.name||'Unnamed'}</span>
+          <span class="mbucket-badge ${bc}">${bt}</span>
+        </div>
+        <div class="mbar-track"><div class="mbar-fill" style="width:${b.pct.toFixed(1)}%;background:${b.color}"></div></div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  }
+
+  // discretionary
+  html+=`<div class="card" style="margin-bottom:12px;">
+    <div class="disc-block" style="border-top:none;padding-top:0;margin-top:0;">
+      <div class="disc-label">Discretionary / extra this month</div>
+      <div class="disc-amount ${disc>=0?'ok':'warn'}">${disc>=0?'':'-'}${fmt(Math.abs(disc))}</div>
+      <div class="disc-sub">${disc>=0
+        ?(allFunded?'All buckets fully covered':'After '+fundedCount+' of '+totalCount+' buckets funded')
+        :'Need '+fmt(Math.abs(disc))+' more to cover all buckets'
+      }</div>
+    </div>
+  </div>`;
+
+  // payment list
+  html+=`<div class="section-label">Payments this month</div><div class="card"><div class="pay-list" style="border-top:none;padding-top:0;">`;
+  monthlyPayments.forEach(p=>{
+    html+=`<div class="pe">
+      <span class="pe-date">${p.date}</span>
+      <span class="pe-amt">${fmt(p.amt)}</span>
+      <span class="pe-detail">HST ${fmt(p.hst)} · Tax ${fmt(p.tax)}</span>
+      <button class="pe-del" onclick="removePayment(${p.id})">×</button>
+    </div>`;
+  });
+  html+=`</div></div>`;
+  el.innerHTML=html;
+}
+
+function removePayment(id){
+  monthlyPayments=monthlyPayments.filter(p=>p.id!==id);
+  renderMonthly();save();
+}
+
+function confirmResetMonth(){
+  if(!monthlyPayments.length)return;
+  if(confirm('Reset current month? This clears all '+monthlyPayments.length+' payment(s) without saving.')){
+    monthlyPayments=[];renderMonthly();save();
+  }
+}
+
+// ── ARCHIVE ──
+function archiveMonth(){
+  if(!monthlyPayments.length){showToast('Nothing to archive');return;}
+  const totAmt=monthlyPayments.reduce((s,p)=>s+p.amt,0);
+  const totHst=monthlyPayments.reduce((s,p)=>s+p.hst,0);
+  const totTax=monthlyPayments.reduce((s,p)=>s+p.tax,0);
+  const totAfter=monthlyPayments.reduce((s,p)=>s+p.afterTax,0);
+  const totalBTarget=buckets.reduce((s,b)=>s+(parseFloat(b.target)||0),0);
+
+  let pool=totAfter;
+  const bSnapshot=buckets.map(b=>{
+    const target=parseFloat(b.target)||0;
+    const filled=Math.min(target,Math.max(0,pool));
+    pool-=filled;
+    return {name:b.name,color:b.color,target,filled};
+  });
+
+  archivedMonths.unshift({
+    key:curMonthKey(),
+    label:monthLabel(new Date()),
+    archivedAt:Date.now(),
+    totAmt,totHst,totTax,totAfter,
+    disc:totAfter-totalBTarget,
+    payments:[...monthlyPayments],
+    buckets:bSnapshot
+  });
+  monthlyPayments=[];
+  renderMonthly();
+  renderHistory();
+  save();
+  showToast('Month archived!');
+}
+
+// ── HISTORY PAGE ──
+function renderHistory(){
+  const el=document.getElementById('history-content');
+  if(!archivedMonths.length){
+    el.innerHTML=`<div class="empty-state">
+      <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+      <div>No archived months yet.</div>
+      <div style="margin-top:6px;font-size:12px;">Tap "New month" on the Month tab to archive.</div>
+    </div>`;
+    return;
+  }
+
+  // year totals
+  const yAmt=archivedMonths.reduce((s,m)=>s+m.totAmt,0);
+  const yHst=archivedMonths.reduce((s,m)=>s+m.totHst,0);
+  const yTax=archivedMonths.reduce((s,m)=>s+m.totTax,0);
+  const yAfter=archivedMonths.reduce((s,m)=>s+m.totAfter,0);
+  const yDisc=archivedMonths.reduce((s,m)=>s+m.disc,0);
+
+  let html=`<div class="year-total-card">
+    <div class="section-label" style="margin-bottom:0;">Year-to-date (${archivedMonths.length} months)</div>
+    <div class="year-grid">
+      <div class="year-stat"><div class="yl">Total received</div><div class="yv">${fmt(yAmt)}</div></div>
+      <div class="year-stat"><div class="yl">HST set aside</div><div class="yv" style="color:var(--teal-sub);">${fmt(yHst)}</div></div>
+      <div class="year-stat"><div class="yl">Tax reserved</div><div class="yv" style="color:var(--amber-sub);">${fmt(yTax)}</div></div>
+      <div class="year-stat"><div class="yl">Spendable total</div><div class="yv">${fmt(yAfter)}</div></div>
+      <div class="year-stat"><div class="yl">Discretionary</div><div class="yv ${yDisc>=0?'ok':'warn'}">${yDisc>=0?'':'-'}${fmt(Math.abs(yDisc))}</div></div>
+    </div>
+  </div>`;
+
+  archivedMonths.forEach((m,idx)=>{
+    const allFunded=m.buckets.filter(b=>b.target>0).every(b=>b.filled>=b.target);
+    html+=`<div class="archived-month">
+      <div class="am-header" onclick="toggleArchive(${idx})">
+        <div>
+          <div class="am-title">${m.label}</div>
+          <div class="am-summary">${fmt(m.totAmt)} received · ${fmt(m.disc>=0?m.disc:0)} extra${allFunded?' · ✓ all funded':''}</div>
+        </div>
+        <svg class="am-chevron" id="chev-${idx}" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="am-body" id="am-body-${idx}">
+        <div class="card-row" style="padding-top:0;"><span class="cr-label">Total received</span><span class="cr-val">${fmt(m.totAmt)}</span></div>
+        <div class="card-row"><span class="cr-label">HST set aside</span><span class="cr-val" style="color:var(--teal-sub);">${fmt(m.totHst)}</span></div>
+        <div class="card-row"><span class="cr-label">Tax reserved</span><span class="cr-val" style="color:var(--amber-sub);">${fmt(m.totTax)}</span></div>
+        <div class="card-row"><span class="cr-label">Spendable</span><span class="cr-val">${fmt(m.totAfter)}</span></div>
+        <div class="card-row" style="margin-bottom:10px;"><span class="cr-label">Discretionary</span><span class="cr-val ${m.disc>=0?'ok':'warn'}">${m.disc>=0?'':'-'}${fmt(Math.abs(m.disc))}</span></div>
+        <div style="font-size:10px;color:var(--text-hint);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Bucket results</div>
+        ${m.buckets.filter(b=>b.target>0).map(b=>`
+          <div class="am-bucket-row">
+            <span class="am-bucket-name"><span class="am-bucket-dot" style="background:${b.color}"></span>${b.name||'Unnamed'}</span>
+            <span style="font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:${b.filled>=b.target?'var(--green)':'var(--amber-sub)'};">${b.filled>=b.target?'✓ funded':fmt(b.filled)+' / '+fmt(b.target)}</span>
+          </div>`).join('')}
+        <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+          <button class="am-del-btn" onclick="deleteArchive(${idx})">Delete month</button>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  el.innerHTML=html;
+}
+
+function toggleArchive(idx){
+  const body=document.getElementById('am-body-'+idx);
+  const chev=document.getElementById('chev-'+idx);
+  const open=body.classList.toggle('open');
+  chev.classList.toggle('open',open);
+}
+
+function deleteArchive(idx){
+  if(!confirm('Delete this archived month? This cannot be undone.'))return;
+  archivedMonths.splice(idx,1);
+  renderHistory();save();
+}
+
+// ── DATA EXPORT ──
+function exportData(){
+  const data={buckets,monthlyPayments,archivedMonths,exported:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='pay-allocator-export.json';a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAllData(){
+  if(!confirm('Clear ALL data? Buckets, payments, and history will be permanently deleted.'))return;
+  if(!confirm('Are you sure? This cannot be undone.'))return;
+  localStorage.clear();
+  location.reload();
+}
+
+// ── INIT ──
+load();
+document.getElementById('job-amt').addEventListener('input',calc);
+document.getElementById('hst-pct').addEventListener('input',()=>{syncSettingsFromLog();save();});
+document.getElementById('tax-pct').addEventListener('input',()=>{syncSettingsFromLog();save();});
+renderBuckets(0);
+calc();
+
+// register service worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
